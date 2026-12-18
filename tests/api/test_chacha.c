@@ -831,3 +831,39 @@ int test_wc_Chacha_MissingKey(void)
 #endif
     return EXPECT_RESULT();
 } /* END test_wc_Chacha_MissingKey */
+
+/* ARM32/Thumb2 misread a >= 2 GiB length as negative and left the
+ * buffer unencrypted; not reachable on other backends. */
+int test_wc_Chacha_LargeLength(void)
+{
+    EXPECT_DECLS;
+#if defined(HAVE_CHACHA) && defined(WOLFSSL_ARMASM) && \
+    !defined(__aarch64__) && !defined(WOLFSSL_ARMASM_INLINE)
+    ChaCha enc;
+    const byte key[CHACHA_MAX_KEY_SZ] = { 0 };
+    const byte nonce[CHACHA_IV_BYTES] = { 0 };
+    word32 len = 0x80000000U;
+    word32 i, unchanged = 0;
+    byte* buf = (byte*)XMALLOC(len, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+
+    ExpectNotNull(buf);
+    if (buf != NULL) {
+        for (i = 0; i < len; i++) {
+            buf[i] = (byte)i;
+        }
+        ExpectIntEQ(wc_Chacha_SetKey(&enc, key, sizeof(key)), 0);
+        ExpectIntEQ(wc_Chacha_SetIV(&enc, nonce, 0), 0);
+        ExpectIntEQ(wc_Chacha_Process(&enc, buf, buf, len), 0);
+        for (i = 0; i < len; i++) {
+            if (buf[i] == (byte)i) {
+                unchanged++;
+            }
+        }
+        /* real keystream matches ~1/256 of plaintext bytes by chance */
+        ExpectTrue(unchanged < len / 10);
+
+        XFREE(buf, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    }
+#endif
+    return EXPECT_RESULT();
+} /* END test_wc_Chacha_LargeLength */
