@@ -17722,9 +17722,8 @@ int TLSX_PopulateExtensions(WOLFSSL* ssl, byte isServer)
                 && (ssl->options.recordSizeLimitSet ||
                     (TLSX_Find(ssl->extensions,
                                TLSX_MAX_FRAGMENT_LENGTH) == NULL &&
-                     (ssl->ctx == NULL ||
-                      TLSX_Find(ssl->ctx->extensions,
-                                TLSX_MAX_FRAGMENT_LENGTH) == NULL)))
+                     TLSX_Find(ssl->ctx->extensions,
+                               TLSX_MAX_FRAGMENT_LENGTH) == NULL))
         #endif
                 ) {
             WOLFSSL_MSG("Adding record size limit extension");
