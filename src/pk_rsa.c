@@ -431,7 +431,6 @@ WOLFSSL_RSA* wolfSSL_RSA_new_ex(void* heap, int devId)
     WOLFSSL_RSA* rsa = NULL;
     RsaKey* key = NULL;
     int err = 0;
-    int rsaKeyInited = 0;
     int refInited = 0;
 #if defined(OPENSSL_EXTRA) && !defined(SINGLE_THREADED) && \
     !defined(WOLFSSL_RSA_SHARED_LOCK)
@@ -497,9 +496,6 @@ WOLFSSL_RSA* wolfSSL_RSA_new_ex(void* heap, int devId)
             WOLFSSL_ERROR_MSG("InitRsaKey WOLFSSL_RSA failure");
             err = 1;
         }
-        else {
-            rsaKeyInited = 1;
-        }
     }
     if (!err) {
         /* The blinding RNG is set up by wolfssl_rsa_ensure_rng() on the first
@@ -512,11 +508,8 @@ WOLFSSL_RSA* wolfSSL_RSA_new_ex(void* heap, int devId)
     }
 
     if (err) {
-        /* Dispose of any allocated data on error. */
-        /* No failure after RNG allocation - no need to free RNG. */
-        if (rsaKeyInited) {
-            wc_FreeRsaKey(key);
-        }
+        /* Dispose of any allocated data on error. The wolfCrypt key init is
+         * the last fallible step, so the key is never initialized here. */
     #if defined(OPENSSL_EXTRA) && !defined(SINGLE_THREADED) && \
         !defined(WOLFSSL_RSA_SHARED_LOCK)
         if (mutexInited) {
